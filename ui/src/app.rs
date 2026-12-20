@@ -58,7 +58,7 @@ pub struct Settings {
     pub brightness: u8,
     /// index into AUTO_OFF_MIN
     pub auto_off: u8,
-    /// UI language: false = Russian, true = English
+    /// UI language: false = Japanese, true = English
     pub english: bool,
     pub off_beep: bool,
     /// 1..=4
@@ -209,7 +209,7 @@ pub struct App {
     /// mode command not yet confirmed by the chip, and the retries it has had
     awaiting: Option<u8>,
     retries: u8,
-    /// "О прошивке" dialog is open
+    /// "バージョン情報" dialog is open
     about: bool,
     /// the running game, the selected row of the games list, best results this session
     game: Option<Game>,
@@ -220,7 +220,7 @@ pub struct App {
     best: [[Option<u32>; games::LEVELS]; games::COUNT],
     /// current time in 10 ms ticks, from `tick`
     now: u32,
-    /// reset confirmation dialog: Some(selected button), 0 = Отмена, 1 = Да
+    /// reset confirmation dialog: Some(selected button), 0 = キャンセル, 1 = はい
     confirm: Option<u8>,
     unacked_frames: u8,
 }
@@ -605,7 +605,7 @@ impl App {
                 8 => s.range_bar = !s.range_bar,
                 9 => s.fahrenheit = !s.fahrenheit,
                 10 => s.english = !s.english,
-                11 if k == Key::Ok => self.confirm = Some(0), // ask first; "Отмена" preselected
+                11 if k == Key::Ok => self.confirm = Some(0), // ask first; "キャンセル" preselected
                 12 if k == Key::Ok => {
                     self.screen = Screen::Games;
                     self.game_sel = 0;
@@ -629,8 +629,8 @@ impl App {
         }
         c.clear(BG);
         let title = match self.screen {
-            Screen::Menu => tr(en, "Настройки", "Settings"),
-            Screen::Games => tr(en, "Игры", "Games"),
+            Screen::Menu => tr(en, "設定", "Settings"),
+            Screen::Games => tr(en, "ゲーム", "Games"),
             Screen::Level => games::name(self.game_sel as usize, en),
             _ => self.mode().name(en),
         };
@@ -697,12 +697,12 @@ impl App {
                     let col = if i < level { if level >= 3 { RED } else { PRIMARY } } else { SURFACE_HI };
                     c.round_rect(40 + i * 40, 164 - h, 28, h, 8, col);
                 }
-                c.text_right(&BODY, W - 32, 164, if level > 0 { tr(self.s.english, "Поле есть", "Field") } else { tr(self.s.english, "Нет поля", "No field") }, ON_SURFACE_VAR);
+                c.text_right(&BODY, W - 32, 164, if level > 0 { tr(self.s.english, "電界あり", "Field") } else { tr(self.s.english, "検出なし", "No field") }, ON_SURFACE_VAR);
             }
             (Mode::Live, Some(r)) => {
                 let active = r.symbols[0] != 14;
                 let en = self.s.english;
-                let (t, col) = if active { (tr(en, "Фаза!", "Live!"), RED) } else { (tr(en, "Нет фазы", "No live wire"), ON_SURFACE_VAR) };
+                let (t, col) = if active { (tr(en, "活線検出!", "Live!"), RED) } else { (tr(en, "検出なし", "No live wire"), ON_SURFACE_VAR) };
                 big_word(c, t, CARD_CY, col);
             }
             (_, Some(r)) => self.value(c, &r),
@@ -762,7 +762,7 @@ impl App {
                 let s = core::str::from_utf8(&b[..n]).unwrap_or("").trim();
                 if s == "AUTO" {
                     big_word(c, s, CARD_CY - 12, ON_SURFACE);
-                    c.text_centered(&BODY, W / 2, CARD_CY + 36, tr(self.s.english, "Приложите щупы к цепи", "Touch the probes to a circuit"), ON_SURFACE_VAR);
+                    c.text_centered(&BODY, W / 2, CARD_CY + 36, tr(self.s.english, "テスト棒を回路に当ててください", "Touch the probes to a circuit"), ON_SURFACE_VAR);
                 } else {
                     big_word(c, s, CARD_CY, ON_SURFACE);
                 }
@@ -794,28 +794,28 @@ impl App {
             Control::Text(v)
         };
         match i {
-            0 => (IC_BRIGHTNESS_6, tr(en, "Яркость", "Brightness"), Control::Slider(s.brightness, 5)),
+            0 => (IC_BRIGHTNESS_6, tr(en, "画面の明るさ", "Brightness"), Control::Slider(s.brightness, 5)),
             1 => {
                 let m = s.auto_off_minutes();
                 let mut v = Txt::<16>::new();
-                let _ = if m == 0 { write!(v, "{}", tr(en, "Выкл", "Off")) } else { write!(v, "{m} {}", tr(en, "мин", "min")) };
-                (IC_TIMER, tr(en, "Автовыключение", "Auto power-off"), Control::Text(v))
+                let _ = if m == 0 { write!(v, "{}", tr(en, "オフ", "Off")) } else { write!(v, "{m} {}", tr(en, "分", "min")) };
+                (IC_TIMER, tr(en, "自動電源オフ", "Auto power-off"), Control::Text(v))
             }
-            2 => (IC_POWER_SETTINGS_NEW, tr(en, "Звук выключения", "Power-off beep"), Control::Switch(s.off_beep)),
-            3 => (IC_NOTIFICATIONS_OFF, tr(en, "Тихая смена", "Quiet switching"), Control::Switch(s.quiet_switch)),
-            4 => (IC_SENSORS, tr(en, "Свой звук NCV", "Own NCV sound"), Control::Switch(s.own_ncv)),
-            5 => (IC_CABLE, tr(en, "Своя прозвонка", "Own continuity"), Control::Switch(s.own_continuity)),
-            6 => (IC_HISTORY, tr(en, "Помнить режим", "Remember mode"), Control::Switch(s.remember_mode)),
-            7 => (IC_VOLUME_UP, tr(en, "Громкость", "Volume"), Control::Slider(s.volume, 4)),
-            8 => (IC_LINEAR_SCALE, tr(en, "Полоса диапазона", "Range bar"), Control::Switch(s.range_bar)),
-            9 => (IC_THERMOSTAT, tr(en, "Температура", "Temperature"), text(if s.fahrenheit { "°F" } else { "°C" })),
-            10 => (IC_LANGUAGE, tr(en, "Язык", "Language"), text(tr(en, "Русский", "English"))),
-            11 => (IC_RESTART_ALT, tr(en, "Сброс настроек", "Reset settings"), text("OK")),
-            12 => (IC_SPORTS_ESPORTS, tr(en, "Игры", "Games"), text("›")),
+            2 => (IC_POWER_SETTINGS_NEW, tr(en, "電源オフ音", "Power-off beep"), Control::Switch(s.off_beep)),
+            3 => (IC_NOTIFICATIONS_OFF, tr(en, "切替音を消す", "Quiet switching"), Control::Switch(s.quiet_switch)),
+            4 => (IC_SENSORS, tr(en, "独自のNCV音", "Own NCV sound"), Control::Switch(s.own_ncv)),
+            5 => (IC_CABLE, tr(en, "独自の導通音", "Own continuity"), Control::Switch(s.own_continuity)),
+            6 => (IC_HISTORY, tr(en, "前回モードで起動", "Remember mode"), Control::Switch(s.remember_mode)),
+            7 => (IC_VOLUME_UP, tr(en, "音量", "Volume"), Control::Slider(s.volume, 4)),
+            8 => (IC_LINEAR_SCALE, tr(en, "レンジバー", "Range bar"), Control::Switch(s.range_bar)),
+            9 => (IC_THERMOSTAT, tr(en, "温度単位", "Temperature"), text(if s.fahrenheit { "°F" } else { "°C" })),
+            10 => (IC_LANGUAGE, tr(en, "言語", "Language"), text(tr(en, "日本語", "English"))),
+            11 => (IC_RESTART_ALT, tr(en, "設定の初期化", "Reset settings"), text("OK")),
+            12 => (IC_SPORTS_ESPORTS, tr(en, "ゲーム", "Games"), text("›")),
             _ => {
                 let mut v = Txt::<16>::new();
                 let _ = write!(v, "v{VERSION}");
-                (IC_INFO, tr(en, "О прошивке", "About"), Control::Text(v))
+                (IC_INFO, tr(en, "バージョン情報", "About"), Control::Text(v))
             }
         }
     }
@@ -836,7 +836,7 @@ impl App {
         let mut v = Txt::<16>::new();
         let en = self.s.english;
         let _ = match self.best[i][level] {
-            Some(b) if games::lower_is_better(i) => write!(v, "{b} {}", tr(en, "ход.", "moves")),
+            Some(b) if games::lower_is_better(i) => write!(v, "{b} {}", tr(en, "手", "moves")),
             Some(b) => write!(v, "{b}"),
             None => write!(v, "—"),
         };
@@ -851,7 +851,7 @@ impl App {
             let best = self.best_text(i, if games::has_levels(i) { self.levels[i] as usize } else { 0 });
             self.row(c, 36 + i as i32 * 50, self.game_sel as usize == i, icon, games::name(i, en), best.as_str());
         }
-        c.text_centered(&SMALL, W / 2, 222, tr(en, "OK: играть   удерживать OK: назад", "OK: play   hold OK: back"), ON_SURFACE_VAR);
+        c.text_centered(&SMALL, W / 2, 222, tr(en, "OK: 遊ぶ   OK長押し: 戻る", "OK: play   hold OK: back"), ON_SURFACE_VAR);
     }
 
     /// Difficulty choice with the best result on each level.
@@ -862,7 +862,7 @@ impl App {
             let best = self.best_text(g, l);
             self.row(c, 36 + l as i32 * 50, self.level_sel as usize == l, "", games::level_name(l, en), best.as_str());
         }
-        c.text_centered(&SMALL, W / 2, 222, tr(en, "OK: начать   удерживать OK: назад", "OK: start   hold OK: back"), ON_SURFACE_VAR);
+        c.text_centered(&SMALL, W / 2, 222, tr(en, "OK: 開始   OK長押し: 戻る", "OK: start   hold OK: back"), ON_SURFACE_VAR);
     }
 
     fn menu(&self, c: &mut Canvas) {
@@ -889,16 +889,16 @@ impl App {
     }
 }
 
-/// Material 3 dialog over a dimmed screen: "Сбросить настройки?" with Отмена / Да.
+/// Material 3 dialog over a dimmed screen: "初期化しますか?" with キャンセル / はい.
 fn confirm_dialog(c: &mut Canvas, sel: u8, en: bool) {
     c.dim(150);
     let (x, y, w, h) = (28, 46, W - 56, 152);
     c.round_rect(x, y, w, h, 28, SURFACE_HI);
     c.text(&ICON, x + 24, y + 40, IC_RESTART_ALT, PRIMARY);
-    c.text(&TITLE, x + 56, y + 38, tr(en, "Сбросить?", "Reset?"), ON_SURFACE);
-    c.text(&SMALL, x + 24, y + 70, tr(en, "Все настройки вернутся", "All settings will return"), ON_SURFACE_VAR);
-    c.text(&SMALL, x + 24, y + 88, tr(en, "к значениям по умолчанию.", "to their defaults."), ON_SURFACE_VAR);
-    for (i, label) in [tr(en, "Отмена", "Cancel"), tr(en, "Да", "Yes")].iter().enumerate() {
+    c.text(&TITLE, x + 56, y + 38, tr(en, "初期化しますか?", "Reset?"), ON_SURFACE);
+    c.text(&SMALL, x + 24, y + 70, tr(en, "すべての設定が", "All settings will return"), ON_SURFACE_VAR);
+    c.text(&SMALL, x + 24, y + 88, tr(en, "初期値に戻ります。", "to their defaults."), ON_SURFACE_VAR);
+    for (i, label) in [tr(en, "キャンセル", "Cancel"), tr(en, "はい", "Yes")].iter().enumerate() {
         let bw = 100;
         let bx = x + w - 24 - bw * (2 - i as i32) - 8 * (1 - i as i32);
         let by = y + h - 50;
@@ -910,31 +910,32 @@ fn confirm_dialog(c: &mut Canvas, sel: u8, en: bool) {
     }
 }
 
-/// "О прошивке": version, author and repository, closed with ОК.
+/// "バージョン情報": version, author and repository, closed with OK.
 fn about_dialog(c: &mut Canvas, en: bool) {
     c.dim(150);
     let (x, y, w, h) = (28, 30, W - 56, 184);
     c.round_rect(x, y, w, h, 28, SURFACE_HI);
     c.text(&ICON, x + 24, y + 40, IC_INFO, PRIMARY);
-    c.text(&TITLE, x + 56, y + 38, tr(en, "О прошивке", "About"), ON_SURFACE);
+    c.text(&TITLE, x + 56, y + 38, tr(en, "バージョン情報", "About"), ON_SURFACE);
     let mut v = Txt::<24>::new();
     let _ = write!(v, "DMT-99 custom v{VERSION}");
     c.text(&BODY, x + 24, y + 72, v.as_str(), ON_SURFACE);
-    let label_w = c.text(&SMALL, x + 24, y + 96, tr(en, "Автор:", "Author:"), ON_SURFACE_VAR);
+    let label_w = c.text(&SMALL, x + 24, y + 96, tr(en, "作者:", "Author:"), ON_SURFACE_VAR);
     c.text(&SMALL, x + 24 + label_w + 6, y + 96, AUTHOR, ON_SURFACE);
     c.text(&crate::BRAND, x + 24, y + 124, IC_GITHUB, ON_SURFACE);
     c.text(&SMALL, x + 50, y + 122, REPO, PRIMARY);
+    c.text(&SMALL, x + 24, y + 157, tr(en, "日本語改造版", "Japanese mod"), ON_SURFACE_VAR); // not an upstream release
     let (bw, bx, by) = (100, x + w - 24 - 100, y + h - 50);
     c.round_rect(bx, by, bw, 36, 18, PRIMARY);
-    c.text_centered(&BODY, bx + bw / 2, by + 24, tr(en, "ОК", "OK"), ON_PRIMARY);
+    c.text_centered(&BODY, bx + bw / 2, by + 24, tr(en, "OK", "OK"), ON_PRIMARY);
 }
 
 /// Pick the string for the UI language.
-fn tr(en: bool, ru: &'static str, english: &'static str) -> &'static str {
+fn tr(en: bool, ja: &'static str, english: &'static str) -> &'static str {
     if en {
         english
     } else {
-        ru
+        ja
     }
 }
 
@@ -1013,7 +1014,7 @@ const STATUS_GAP: i32 = 6;
 
 /// Baseline that puts capital letters of the status title on the status centre line.
 fn status_baseline() -> i32 {
-    BODY.ink("Н").map_or(23, |(_, _, t, b)| STATUS_CY - (t + b) / 2)
+    BODY.ink("H").map_or(23, |(_, _, t, b)| STATUS_CY - (t + b) / 2)
 }
 
 /// A status icon whose ink ends at `right`; returns its left edge.
@@ -1141,13 +1142,13 @@ mod tests {
         let mut a = App::new(Settings { brightness: 1, ..Settings::default() });
         a.key(Key::Back); // menu
         for _ in 0..11 {
-            a.key(Key::Down); // "Сброс настроек"
+            a.key(Key::Down); // "設定の初期化"
         }
         a.key(Key::Ok);
-        a.key(Key::Ok); // "Отмена" is preselected
+        a.key(Key::Ok); // "キャンセル" is preselected
         assert_eq!(a.s.brightness, 1);
         a.key(Key::Ok);
-        a.key(Key::Right); // to "Да"
+        a.key(Key::Right); // to "はい"
         a.key(Key::Ok);
         assert_eq!(a.s.brightness, Settings::default().brightness);
         assert!(a.confirm.is_none());
@@ -1176,7 +1177,7 @@ mod tests {
         let mut a = App::new(Settings::default());
         a.key(Key::Back); // menu
         for _ in 0..12 {
-            a.key(Key::Down); // "Игры", the second to last row
+            a.key(Key::Down); // "ゲーム", the second to last row
         }
         a.key(Key::Ok);
         a.key(Key::Ok); // Snake: asks for the difficulty, medium preselected
@@ -1247,10 +1248,69 @@ mod tests {
 
     #[test]
     fn big_words_use_the_large_font() {
-        for s in ["Фаза!", "Нет фазы", "Live!", "No live wire", "AUTO"] {
+        for s in ["活線検出!", "検出なし", "Live!", "No live wire", "AUTO"] {
             assert!(s.chars().all(|ch| ch == ' ' || LARGE.glyph(ch).is_some()), "{s}");
             assert!(LARGE.width(s) <= W - 48, "{s} is wider than the card");
         }
+    }
+
+    /// Draw every screen in both languages: `Font::layout` panics in tests on a missing glyph.
+    #[test]
+    fn every_screen_has_its_glyphs() {
+        use crate::meter::Reading;
+        let shot = |a: &App| {
+            let mut buf = std::vec![0u16; (W * crate::H) as usize];
+            let mut c = Canvas { buf: &mut buf, y0: 0, rows: crate::H, clip: (0, W) };
+            a.draw(&mut c, &Inputs { battery_mv: 3900, charging: true });
+        };
+        for english in [false, true] {
+            for auto_off in 0..4 {
+                for mode in 0..MODES.len() as u8 {
+                    let mut a = App::new(Settings { english, auto_off, mode, ..Settings::default() });
+                    a.on_frame(Frame::Event(a.mode() as u8));
+                    for symbols in [[10, 11, 12, 13], [16, 16, 17, 17], [17, 0, 14, 17], [14, 17, 17, 17], [0, 1, 2, 3], [17; 4]] {
+                        a.reading = Some(Reading { symbols, unit: 6, ..Reading::default() });
+                        shot(&a);
+                        assert!(BODY.width(a.mode().name(english)) <= 200); // clear of the status icons
+                    }
+                }
+                let mut a = App::new(Settings { english, auto_off, ..Settings::default() });
+                a.key(Key::Back);
+                for _ in 0..ITEMS {
+                    a.key(Key::Down);
+                    shot(&a);
+                }
+                a.confirm = Some(0);
+                shot(&a);
+                a.confirm = None;
+                a.about = true;
+                shot(&a);
+                a.about = false;
+                a.screen = Screen::Games;
+                a.best = [[Some(7); games::LEVELS]; games::COUNT];
+                for g in 0..games::COUNT as u8 {
+                    a.game_sel = g;
+                    a.screen = Screen::Games;
+                    shot(&a);
+                    a.screen = Screen::Level;
+                    shot(&a);
+                    for l in 0..games::LEVELS {
+                        a.start_game(l);
+                        shot(&a);
+                        a.key(Key::Ok);
+                        for t in 1..4000 {
+                            a.tick(a.now + t % 7);
+                        }
+                        shot(&a); // snake and runner have crashed by now
+                    }
+                }
+            }
+        }
+        // dialog texts stay inside their dialogs
+        for (f, t, max) in [(&TITLE, "初期化しますか?", 192), (&TITLE, "バージョン情報", 192), (&BODY, "キャンセル", 92), (&SMALL, "日本語改造版", 112)] {
+            assert!(f.width(t) <= max, "{t}: {}", f.width(t));
+        }
+        assert!(BODY.width("テスト棒を回路に当ててください") <= W - 48);
     }
 
     #[test]

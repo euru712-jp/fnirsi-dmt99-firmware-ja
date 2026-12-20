@@ -41,7 +41,12 @@ impl<'a> Iterator for Layout<'a> {
     fn next(&mut self) -> Option<Self::Item> {
         loop {
             let ch = self.chars.next()?;
-            let Some(i) = self.font.index(ch) else { continue };
+            let Some(i) = self.font.index(ch) else {
+                #[cfg(test)]
+                panic!("glyph {ch:?} missing"); // silently skipped on the meter
+                #[cfg(not(test))]
+                continue;
+            };
             if let Some(p) = self.prev {
                 self.pen += self.font.kerning(p, i);
             }
@@ -118,8 +123,8 @@ mod tests {
         assert_eq!(f.width("tttttttt"), (w + 8) >> 4);
     }
 
-    /// Every character in the UI's string literals must exist in the text fonts (a missing glyph
-    /// is skipped silently when drawing, which is easy to miss on screen).
+    /// Every character in the UI's string literals must exist in the text fonts. Japanese ones are
+    /// only in the fonts that draw them: `app::tests::every_screen_has_its_glyphs` checks those.
     #[test]
     fn every_ui_string_has_its_glyphs() {
         let sources = [include_str!("app.rs"), include_str!("games.rs"), include_str!("meter.rs")];
@@ -141,8 +146,11 @@ mod tests {
                         chars.next(); // an escape such as \u{...} or \n, not drawn as typed
                     }
                     (true, ch) if !ch.is_control() => {
-                        for f in [&crate::SMALL, &crate::BODY, &crate::TITLE] {
-                            assert!(f.glyph(ch).is_some(), "glyph {ch:?} missing");
+                        let fonts = [&crate::SMALL, &crate::BODY, &crate::TITLE, &crate::LARGE];
+                        if ch as u32 >= 0x3000 {
+                            assert!(fonts.iter().any(|f| f.glyph(ch).is_some()), "glyph {ch:?} missing");
+                        } else {
+                            assert!(fonts[..3].iter().all(|f| f.glyph(ch).is_some()), "glyph {ch:?} missing");
                         }
                     }
                     _ => {}

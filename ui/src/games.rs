@@ -9,22 +9,22 @@ pub const LEVELS: usize = 3;
 
 pub fn name(i: usize, en: bool) -> &'static str {
     match (i, en) {
-        (0, false) => "Змейка",
+        (0, false) => "ヘビゲーム",
         (0, true) => "Snake",
-        (1, false) => "Бегун",
+        (1, false) => "ランナー",
         (1, true) => "Runner",
-        (_, false) => "Пятнашки",
+        (_, false) => "15パズル",
         (_, true) => "15 Puzzle",
     }
 }
 
 pub fn level_name(level: usize, en: bool) -> &'static str {
     match (level, en) {
-        (0, false) => "Лёгкий",
+        (0, false) => "かんたん",
         (0, true) => "Easy",
-        (1, false) => "Средний",
+        (1, false) => "ふつう",
         (1, true) => "Medium",
-        (_, false) => "Сложный",
+        (_, false) => "むずかしい",
         (_, true) => "Hard",
     }
 }
@@ -162,7 +162,7 @@ fn header(c: &mut Canvas, title: &str, score: u32, best: Option<u32>, en: bool) 
     c.text_right(&BODY, W - 16, 23, t.as_str(), ON_SURFACE);
     if let Some(b) = best {
         let mut r = Txt::<24>::new();
-        let _ = write!(r, "{} {b}", if en { "best" } else { "рекорд" });
+        let _ = write!(r, "{} {b}", if en { "best" } else { "最高" });
         c.text_right(&SMALL, W - 16 - BODY.width(t.as_str()) - 12, 22, r.as_str(), ON_SURFACE_VAR);
     }
 }
@@ -172,8 +172,8 @@ fn game_over(c: &mut Canvas, title: &str, en: bool) {
     c.dim(140);
     c.round_rect(32, 76, W - 64, 108, 24, SURFACE_HI);
     c.text_centered(&TITLE, W / 2, 114, title, ON_SURFACE);
-    c.text_centered(&SMALL, W / 2, 144, if en { "OK: play again" } else { "OK: заново" }, ON_SURFACE_VAR);
-    c.text_centered(&SMALL, W / 2, 164, if en { "hold OK: exit" } else { "удерживать OK: выход" }, ON_SURFACE_VAR);
+    c.text_centered(&SMALL, W / 2, 144, if en { "OK: play again" } else { "OK: もう一度" }, ON_SURFACE_VAR);
+    c.text_centered(&SMALL, W / 2, 164, if en { "hold OK: exit" } else { "OK長押し: 終了" }, ON_SURFACE_VAR);
 }
 
 fn circle(c: &mut Canvas, cx: i32, cy: i32, r: i32, col: u16) {
@@ -341,7 +341,7 @@ impl Snake {
             }
         }
         if self.over {
-            game_over(c, if en { "Game over!" } else { "Игра окончена!" }, en);
+            game_over(c, if en { "Game over!" } else { "ゲームオーバー!" }, en);
         }
     }
 }
@@ -509,10 +509,10 @@ impl Runner {
         circle(c, SPARK_X, sy, SPARK_R, ON_TERTIARY_CONT);
         circle(c, SPARK_X, sy, 4, ON_SURFACE);
         if self.distance < 16 * 200 && !self.over {
-            c.text_centered(&SMALL, W / 2, 228, if en { "OK or ▲: jump" } else { "OK или ▲: прыжок" }, ON_SURFACE_VAR);
+            c.text_centered(&SMALL, W / 2, 228, if en { "OK or ▲: jump" } else { "OK か ▲: ジャンプ" }, ON_SURFACE_VAR);
         }
         if self.over {
-            game_over(c, if en { "Game over!" } else { "Игра окончена!" }, en);
+            game_over(c, if en { "Game over!" } else { "ゲームオーバー!" }, en);
         }
     }
 }
@@ -626,7 +626,7 @@ impl Fifteen {
             c.text_centered(&TITLE, x + TILE / 2, y + 32, n.as_str(), fg);
         }
         if self.solved {
-            game_over(c, if en { "Solved!" } else { "Собрано!" }, en);
+            game_over(c, if en { "Solved!" } else { "完成!" }, en);
         }
     }
 }
@@ -639,10 +639,10 @@ mod tests {
     fn game_over_texts_fit_the_dialog() {
         use crate::{SMALL, TITLE};
         let inner = W - 64 - 32; // dialog width minus padding
-        for t in ["Игра окончена!", "Game over!", "Собрано!", "Solved!"] {
+        for t in ["ゲームオーバー!", "Game over!", "完成!", "Solved!"] {
             assert!(TITLE.width(t) <= inner, "{t}");
         }
-        for t in ["OK: заново", "удерживать OK: выход", "OK: play again", "hold OK: exit"] {
+        for t in ["OK: もう一度", "OK長押し: 終了", "OK: play again", "hold OK: exit"] {
             assert!(SMALL.width(t) <= inner, "{t}");
         }
         for i in 0..COUNT {

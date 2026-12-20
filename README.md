@@ -1,3 +1,5 @@
+> **日本語改造版です。** 説明は [README.ja.md](README.ja.md) を見てください。This is an unofficial Japanese fork; the text below is the upstream README.
+
 <div align="center">
 
 # DMT-99 Custom Firmware
